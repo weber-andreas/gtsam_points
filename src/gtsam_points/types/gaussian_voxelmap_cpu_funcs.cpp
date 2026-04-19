@@ -60,6 +60,18 @@ merge_frames(const std::vector<Eigen::Isometry3d>& poses, const std::vector<Poin
 
   std::sort(coords_indices.begin(), coords_indices.end(), [](const auto& lhs, const auto& rhs) { return lhs.first < rhs.first; });
 
+  // DEBUG: Log which frames have labels
+  int num_frames_with_labels = 0;
+  for (size_t i = 0; i < frames.size(); i++) {
+    if (frames[i]->has_labels()) {
+      num_frames_with_labels++;
+      std::cerr << "[GTSAM_POINTS] merge_frames: frame " << i << " has " << frames[i]->size() << " points with labels" << std::endl;
+    } else {
+      std::cerr << "[GTSAM_POINTS] merge_frames: frame " << i << " has " << frames[i]->size() << " points but NO LABELS!" << std::endl;
+    }
+  }
+  std::cerr << "[GTSAM_POINTS] merge_frames: " << num_frames_with_labels << " out of " << frames.size() << " frames have labels" << std::endl;
+
   std::vector<std::vector<size_t>> dest_indices(frames.size());
   for (int i = 0; i < frames.size(); i++) {
     dest_indices[i].resize(frames[i]->size(), 0);
@@ -91,6 +103,13 @@ merge_frames(const std::vector<Eigen::Isometry3d>& poses, const std::vector<Poin
     merged->intensities = merged->intensities_storage.data();
   }
 
+  // Use std::any_of instead of std::all_of - preserve labels if ANY frame has them
+  const bool has_labels = std::any_of(frames.begin(), frames.end(), [](const auto& frame) { return frame->has_labels(); });
+  if (has_labels) {
+    merged->labels_storage.resize(num_voxels, 0);
+    merged->labels = merged->labels_storage.data();
+  }
+
   for (int i = 0; i < frames.size(); i++) {
     const auto& pose = poses[i];
     for (int j = 0; j < frames[i]->size(); j++) {
@@ -100,6 +119,12 @@ merge_frames(const std::vector<Eigen::Isometry3d>& poses, const std::vector<Poin
       if (has_intensities) {
         merged->intensities[dest] = std::max(merged->intensities[dest], frame::intensity(*frames[i], j));
       }
+      if (has_labels && frames[i]->has_labels()) {
+        // First-point-wins for categorical labels - only process if this frame has labels
+        if (merged->points[dest].w() == 1.0) {
+          merged->labels[dest] = frame::label(*frames[i], j);
+        }
+      }
     }
   }
 
@@ -108,18 +133,26 @@ merge_frames(const std::vector<Eigen::Isometry3d>& poses, const std::vector<Poin
     merged->points[i] /= merged->points[i].w();
   }
 
+  std::cerr << "[GTSAM_POINTS] merge_frames: merged frame has " << merged->size() << " points, has_labels=" << merged->has_labels() << std::endl;
+
   return merged;
 }
 
 PointCloud::Ptr
 merge_frames_auto(const std::vector<Eigen::Isometry3d>& poses, const std::vector<PointCloud::ConstPtr>& frames, double downsample_resolution) {
 //
+  std::cerr << "[GTSAM_POINTS] merge_frames_auto: called with " << frames.size() << " frames\n" << std::flush;
 #ifdef GTSAM_POINTS_USE_CUDA
+  std::cerr << "[GTSAM_POINTS] merge_frames_auto: CUDA enabled, checking GPU data\n" << std::flush;
   if (frames[0]->points_gpu && frames[0]->covs_gpu) {
+    std::cerr << "[GTSAM_POINTS] merge_frames_auto: using GPU path\n" << std::flush;
     return merge_frames_gpu(poses, frames, downsample_resolution);
   }
+#else
+  std::cerr << "[GTSAM_POINTS] merge_frames_auto: CUDA disabled, using CPU path\n" << std::flush;
 #endif
 
+  std::cerr << "[GTSAM_POINTS] merge_frames_auto: calling CPU merge_frames\n" << std::flush;
   return merge_frames(poses, frames, downsample_resolution);
 }
 

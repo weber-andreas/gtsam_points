@@ -31,6 +31,10 @@ bool PointCloud::has_intensities() const {
   return intensities;
 }
 
+bool PointCloud::has_labels() const {
+  return labels;
+}
+
 bool PointCloud::has_times_gpu() const {
   return times_gpu;
 }
@@ -49,6 +53,10 @@ bool PointCloud::has_covs_gpu() const {
 
 bool PointCloud::has_intensities_gpu() const {
   return intensities_gpu;
+}
+
+bool PointCloud::has_labels_gpu() const {
+  return labels_gpu;
 }
 
 bool PointCloud::check_times() const {
@@ -86,6 +94,13 @@ bool PointCloud::check_intensities() const {
   return intensities;
 }
 
+bool PointCloud::check_labels() const {
+  if (!labels) {
+    std::cerr << "warning: frame doesn't have labels" << std::endl;
+  }
+  return labels;
+}
+
 bool PointCloud::check_times_gpu() const {
   if (!times_gpu) {
     std::cerr << "warning: frame doesn't have times on GPU" << std::endl;
@@ -121,6 +136,13 @@ bool PointCloud::check_intensities_gpu() const {
   return intensities_gpu;
 }
 
+bool PointCloud::check_labels_gpu() const {
+  if (!labels_gpu) {
+    std::cerr << "warning: frame doesn't have labels on GPU" << std::endl;
+  }
+  return labels_gpu;
+}
+
 namespace {
 void write_binary(const std::string& filename, const void* data, size_t size) {
   std::ofstream ofs(filename, std::ios::binary);
@@ -149,6 +171,10 @@ void PointCloud::save(const std::string& path) const {
 
   if (intensities) {
     write_binary(path + "/intensities.bin", intensities, sizeof(double) * num_points);
+  }
+
+  if (labels) {
+    write_binary(path + "/labels.bin", labels, sizeof(uint32_t) * num_points);
   }
 
   for (const auto& attrib : aux_attributes) {
@@ -192,6 +218,10 @@ void PointCloud::save_compact(const std::string& path) const {
     std::vector<float> intensities_f(num_points);
     std::copy(intensities, intensities + num_points, intensities_f.begin());
     write_binary(path + "/intensities_compact.bin", intensities_f.data(), sizeof(float) * num_points);
+  }
+
+  if (labels) {
+    write_binary(path + "/labels_compact.bin", labels, sizeof(uint32_t) * num_points);
   }
 
   for (const auto& attrib : aux_attributes) {

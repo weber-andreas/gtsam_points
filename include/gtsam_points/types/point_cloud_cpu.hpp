@@ -82,6 +82,13 @@ public:
   }
 
   template <typename T>
+  void add_labels(const T* labels, int num_points);
+  template <typename T>
+  void add_labels(const std::vector<T>& labels) {
+    add_labels(labels.data(), labels.size());
+  }
+
+  template <typename T>
   void add_aux_attribute(const std::string& attrib_name, const T* values, int num_points) {
     auto attributes = std::make_shared<std::vector<T>>(values, values + num_points);
     aux_attributes_storage[attrib_name] = attributes;
@@ -103,6 +110,7 @@ public:
   std::vector<Eigen::Vector4d> normals_storage;
   std::vector<Eigen::Matrix4d> covs_storage;
   std::vector<double> intensities_storage;
+  std::vector<uint32_t> labels_storage;
 
   std::unordered_map<std::string, std::shared_ptr<void>> aux_attributes_storage;
 };

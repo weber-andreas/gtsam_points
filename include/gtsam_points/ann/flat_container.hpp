@@ -51,6 +51,9 @@ public:
     if (points.intensities) {
       this->intensities.emplace_back(points.intensities[i]);
     }
+    if (points.labels) {
+      this->labels.emplace_back(points.labels[i]);
+    }
   }
 
   /// @brief Finalize the container (Nothing to do for FlatContainer).
@@ -76,6 +79,7 @@ public:
   std::vector<Eigen::Vector4d> normals;  ///< Normals
   std::vector<Eigen::Matrix4d> covs;     ///< Covariances
   std::vector<double> intensities;       ///< Intensities
+  std::vector<uint32_t> labels;          ///< Semantic labels
 };
 
 namespace frame {
@@ -88,11 +92,13 @@ struct traits<FlatContainer> {
   static bool has_normals(const FlatContainer& frame) { return !frame.normals.empty(); }
   static bool has_covs(const FlatContainer& frame) { return !frame.covs.empty(); }
   static bool has_intensities(const FlatContainer& frame) { return !frame.intensities.empty(); }
+  static bool has_labels(const FlatContainer& frame) { return !frame.labels.empty(); }
 
   static const Eigen::Vector4d& point(const FlatContainer& frame, size_t i) { return frame.points[i]; }
   static const Eigen::Vector4d& normal(const FlatContainer& frame, size_t i) { return frame.normals[i]; }
   static const Eigen::Matrix4d& cov(const FlatContainer& frame, size_t i) { return frame.covs[i]; }
   static double intensity(const FlatContainer& frame, size_t i) { return frame.intensities[i]; }
+  static uint32_t label(const FlatContainer& frame, size_t i) { return frame.labels[i]; }
 };
 
 }  // namespace frame

@@ -160,6 +160,12 @@ bool IncrementalVoxelMap<VoxelContents>::has_intensities() const {
 }
 
 template <typename VoxelContents>
+bool IncrementalVoxelMap<VoxelContents>::has_labels() const {
+  return flat_voxels.empty() ? false : frame::has_labels(flat_voxels.front()->second);
+}
+
+
+template <typename VoxelContents>
 std::vector<Eigen::Vector4d> IncrementalVoxelMap<VoxelContents>::voxel_points() const {
   std::vector<Eigen::Vector4d> points;
   points.reserve(flat_voxels.size() * 10);
@@ -192,6 +198,14 @@ std::vector<double> IncrementalVoxelMap<VoxelContents>::voxel_intensities() cons
 }
 
 template <typename VoxelContents>
+std::vector<uint32_t> IncrementalVoxelMap<VoxelContents>::voxel_labels() const {
+  std::vector<uint32_t> labels;
+  labels.reserve(flat_voxels.size() * 10);
+  visit_points([&](const auto& voxel, const int i) { labels.emplace_back(frame::label(voxel, i)); });
+  return labels;
+}
+
+template <typename VoxelContents>
 PointCloudCPU::Ptr IncrementalVoxelMap<VoxelContents>::voxel_data() const {
   auto frame = std::make_shared<PointCloudCPU>();
   frame->points_storage.reserve(flat_voxels.size() * 10);
@@ -204,6 +218,13 @@ PointCloudCPU::Ptr IncrementalVoxelMap<VoxelContents>::voxel_data() const {
   if (has_intensities()) {
     frame->intensities_storage.reserve(flat_voxels.size() * 10);
   }
+  if (has_labels()) {
+    frame->labels_storage.reserve(flat_voxels.size() * 10);
+  }
+
+  // Debug: print if voxelmap has labels before aggregation
+  std::cerr << "[VOXELMAP] voxel_data: has_labels=" << (has_labels() ? "true" : "false") << ", num_voxels=" << flat_voxels.size() << std::endl;
+  size_t label_count_before = frame->labels_storage.size();
 
   visit_points([&](const auto& voxel, const int i) {
     frame->points_storage.emplace_back(frame::point(voxel, i));
@@ -216,13 +237,21 @@ PointCloudCPU::Ptr IncrementalVoxelMap<VoxelContents>::voxel_data() const {
     if (frame::has_intensities(voxel)) {
       frame->intensities_storage.emplace_back(frame::intensity(voxel, i));
     }
+    if (frame::has_labels(voxel)) {
+      frame->labels_storage.emplace_back(frame::label(voxel, i));
+    }
   });
+
+  // Debug: print how many labels were aggregated
+  size_t label_count_after = frame->labels_storage.size();
+  std::cerr << "[VOXELMAP] voxel_data: aggregated labels=" << (label_count_after - label_count_before) << std::endl;
 
   frame->num_points = frame->points_storage.size();
   frame->points = frame->points_storage.data();
   frame->normals = frame->normals_storage.empty() ? nullptr : frame->normals_storage.data();
   frame->covs = frame->covs_storage.empty() ? nullptr : frame->covs_storage.data();
   frame->intensities = frame->intensities_storage.empty() ? nullptr : frame->intensities_storage.data();
+  frame->labels = frame->labels_storage.empty() ? nullptr : frame->labels_storage.data();
 
   return frame;
 }

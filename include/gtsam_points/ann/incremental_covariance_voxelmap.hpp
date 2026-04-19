@@ -86,11 +86,13 @@ struct traits<IncrementalCovarianceVoxelMap> {
   static bool has_normals(const IncrementalCovarianceVoxelMap& ivox) { return ivox.has_normals(); }
   static bool has_covs(const IncrementalCovarianceVoxelMap& ivox) { return ivox.has_covs(); }
   static bool has_intensities(const IncrementalCovarianceVoxelMap& ivox) { return ivox.has_intensities(); }
+  static bool has_labels(const IncrementalCovarianceVoxelMap& ivox) { return ivox.has_labels(); }
 
   static const Eigen::Vector4d& point(const IncrementalCovarianceVoxelMap& ivox, size_t i) { return ivox.point(i); }
   static const Eigen::Vector4d& normal(const IncrementalCovarianceVoxelMap& ivox, size_t i) { return ivox.normal(i); }
   static const Eigen::Matrix4d& cov(const IncrementalCovarianceVoxelMap& ivox, size_t i) { return ivox.cov(i); }
   static double intensity(const IncrementalCovarianceVoxelMap& ivox, size_t i) { return ivox.intensity(i); }
+  static uint32_t label(const IncrementalCovarianceVoxelMap& ivox, size_t i) { return ivox.label(i); }
 };
 
 }  // namespace frame

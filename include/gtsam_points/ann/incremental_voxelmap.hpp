@@ -89,16 +89,20 @@ public:
   bool has_normals() const;
   bool has_covs() const;
   bool has_intensities() const;
+  bool has_labels() const;
+
 
   decltype(auto) point(const size_t i) const { return frame::point(flat_voxels[voxel_id(i)]->second, point_id(i)); }
   decltype(auto) normal(const size_t i) const { return frame::normal(flat_voxels[voxel_id(i)]->second, point_id(i)); }
   decltype(auto) cov(const size_t i) const { return frame::cov(flat_voxels[voxel_id(i)]->second, point_id(i)); }
   decltype(auto) intensity(const size_t i) const { return frame::intensity(flat_voxels[voxel_id(i)]->second, point_id(i)); }
+  decltype(auto) label(const size_t i) const { return frame::label(flat_voxels[voxel_id(i)]->second, point_id(i)); }
 
   virtual std::vector<Eigen::Vector4d> voxel_points() const;
   virtual std::vector<Eigen::Vector4d> voxel_normals() const;
   virtual std::vector<Eigen::Matrix4d> voxel_covs() const;
   virtual std::vector<double> voxel_intensities() const;
+  virtual std::vector<uint32_t> voxel_labels() const;
 
   virtual PointCloudCPU::Ptr voxel_data() const;
 
@@ -138,11 +142,13 @@ struct traits<IncrementalVoxelMap<VoxelContents>> {
   static bool has_normals(const IncrementalVoxelMap<VoxelContents>& ivox) { return ivox.has_normals(); }
   static bool has_covs(const IncrementalVoxelMap<VoxelContents>& ivox) { return ivox.has_covs(); }
   static bool has_intensities(const IncrementalVoxelMap<VoxelContents>& ivox) { return ivox.has_intensities(); }
+  static bool has_labels(const IncrementalVoxelMap<VoxelContents>& ivox) { return ivox.has_labels(); }
 
   static const Eigen::Vector4d& point(const IncrementalVoxelMap<VoxelContents>& ivox, size_t i) { return ivox.point(i); }
   static const Eigen::Vector4d& normal(const IncrementalVoxelMap<VoxelContents>& ivox, size_t i) { return ivox.normal(i); }
   static const Eigen::Matrix4d& cov(const IncrementalVoxelMap<VoxelContents>& ivox, size_t i) { return ivox.cov(i); }
   static double intensity(const IncrementalVoxelMap<VoxelContents>& ivox, size_t i) { return ivox.intensity(i); }
+  static uint32_t label(const IncrementalVoxelMap<VoxelContents>& ivox, size_t i) { return ivox.label(i); }
 };
 
 }  // namespace frame

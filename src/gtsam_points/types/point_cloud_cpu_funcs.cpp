@@ -9,6 +9,8 @@
 #include <fstream>
 #include <iostream>
 
+#include <spdlog/spdlog.h>
+
 #include <gtsam_points/config.hpp>
 #include <gtsam_points/ann/kdtree.hpp>
 #include <gtsam_points/util/sort_omp.hpp>
@@ -25,11 +27,13 @@ namespace gtsam_points {
 
 // sample
 PointCloudCPU::Ptr sample(const PointCloud::ConstPtr& frame, const std::vector<int>& indices) {
+  spdlog::info("[GTSAM_POINTS] sample: input {} points, has_labels={}, sampling to {} points", frame->size(), (frame->labels != nullptr), indices.size());
   PointCloudCPU::Ptr sampled(new PointCloudCPU);
   sampled->num_points = indices.size();
   sampled->points_storage.resize(indices.size());
   sampled->points = sampled->points_storage.data();
   std::transform(indices.begin(), indices.end(), sampled->points, [&](const int i) { return frame->points[i]; });
+  spdlog::info("[GTSAM_POINTS] transform: input {} points, has_labels={}, sampling to {} points", frame->size(), (frame->labels != nullptr), indices.size());
 
   if (frame->times) {
     sampled->times_storage.resize(indices.size());
@@ -53,6 +57,16 @@ PointCloudCPU::Ptr sample(const PointCloud::ConstPtr& frame, const std::vector<i
     sampled->intensities_storage.resize(indices.size());
     sampled->intensities = sampled->intensities_storage.data();
     std::transform(indices.begin(), indices.end(), sampled->intensities, [&](const int i) { return frame->intensities[i]; });
+  }
+
+  if (frame->labels) {
+    spdlog::info("[GTSAM_POINTS] sample: copying {} labels", indices.size());
+    sampled->labels_storage.resize(indices.size());
+    sampled->labels = sampled->labels_storage.data();
+    std::transform(indices.begin(), indices.end(), sampled->labels, [&](const int i) { return frame->labels[i]; });
+    spdlog::info("[GTSAM_POINTS] sample: copied, sampled->labels={}", (sampled->labels != nullptr));
+  } else {
+    spdlog::warn("[GTSAM_POINTS] sample: INPUT FRAME HAS NO LABELS!");
   }
 
   for (const auto& attrib : frame->aux_attributes) {
@@ -184,6 +198,9 @@ PointCloudCPU::Ptr voxelgrid_sampling(const PointCloud::ConstPtr& frame, const d
   if (frame->intensities) {
     downsampled->intensities_storage.resize(frame->size());
   }
+  if (frame->labels) {
+    downsampled->labels_storage.resize(frame->size());
+  }
 
   const int block_size = 1024;
   std::atomic_uint64_t num_points = 0;
@@ -241,6 +258,11 @@ PointCloudCPU::Ptr voxelgrid_sampling(const PointCloud::ConstPtr& frame, const d
         }
         downsampled->intensities_storage[point_index_begin + i] = intensity_average.average();
       }
+
+      // For labels: use "first point wins" strategy (no averaging for categorical data)
+      if (frame->labels) {
+        downsampled->labels_storage[point_index_begin + i] = frame->labels[sub_blocks[i]->second];
+      }
     }
   };
 
@@ -287,6 +309,11 @@ PointCloudCPU::Ptr voxelgrid_sampling(const PointCloud::ConstPtr& frame, const d
     downsampled->intensities = downsampled->intensities_storage.data();
   }
 
+  if (frame->labels) {
+    downsampled->labels_storage.resize(num_points);
+    downsampled->labels = downsampled->labels_storage.data();
+  }
+
   if (!frame->aux_attributes.empty()) {
     std::cout << "warning: voxelgrid_sampling does not support aux attributes!!" << std::endl;
   }
@@ -297,6 +324,8 @@ PointCloudCPU::Ptr voxelgrid_sampling(const PointCloud::ConstPtr& frame, const d
 // randomgrid_sampling
 PointCloudCPU::Ptr
 randomgrid_sampling(const PointCloud::ConstPtr& frame, const double voxel_resolution, const double sampling_rate, std::mt19937& mt, int num_threads) {
+  spdlog::warn("[GTSAM_POINTS] randomgrid_sampling: input {} points, has_labels={}, rate={}", frame->size(), (frame->labels != nullptr), sampling_rate);
+  
   if (sampling_rate >= 0.99) {
     // No need to do sampling
     return PointCloudCPU::clone(*frame);

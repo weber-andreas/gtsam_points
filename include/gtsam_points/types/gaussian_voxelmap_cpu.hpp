@@ -61,11 +61,13 @@ struct traits<GaussianVoxel> {
   static bool has_normals(const GaussianVoxel& frame) { return false; }
   static bool has_covs(const GaussianVoxel& frame) { return true; }
   static bool has_intensities(const GaussianVoxel& frame) { return true; }
+  static bool has_labels(const GaussianVoxel&) { return false; }
 
   static const Eigen::Vector4d& point(const GaussianVoxel& frame, size_t i) { return frame.mean; }
   static const Eigen::Vector4d normal(const GaussianVoxel& frame, size_t i) { return Eigen::Vector4d::Zero(); }
   static const Eigen::Matrix4d& cov(const GaussianVoxel& frame, size_t i) { return frame.cov; }
   static double intensity(const GaussianVoxel& frame, size_t i) { return frame.intensity; }
+  static uint32_t label(const GaussianVoxel&, size_t) { return 0; }
 };
 
 }  // namespace frame
@@ -116,11 +118,13 @@ struct traits<GaussianVoxelMapCPU> {
   static bool has_normals(const GaussianVoxelMapCPU& ivox) { return ivox.has_normals(); }
   static bool has_covs(const GaussianVoxelMapCPU& ivox) { return ivox.has_covs(); }
   static bool has_intensities(const GaussianVoxelMapCPU& ivox) { return ivox.has_intensities(); }
+  static bool has_labels(const GaussianVoxelMapCPU& ivox) { return ivox.has_labels(); }
 
   static decltype(auto) point(const GaussianVoxelMapCPU& ivox, size_t i) { return ivox.point(i); }
   static decltype(auto) normal(const GaussianVoxelMapCPU& ivox, size_t i) { return ivox.normal(i); }
   static decltype(auto) cov(const GaussianVoxelMapCPU& ivox, size_t i) { return ivox.cov(i); }
   static decltype(auto) intensity(const GaussianVoxelMapCPU& ivox, size_t i) { return ivox.intensity(i); }
+  static decltype(auto) label(const GaussianVoxelMapCPU& ivox, size_t i) { return ivox.label(i); }
 };
 
 }  // namespace frame

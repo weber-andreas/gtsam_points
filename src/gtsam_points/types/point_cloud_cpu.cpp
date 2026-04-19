@@ -53,6 +53,10 @@ PointCloudCPU::Ptr PointCloudCPU::clone(const PointCloud& points) {
     new_points->add_intensities(points.intensities, points.size());
   }
 
+  if (points.labels) {
+    new_points->add_labels(points.labels, points.size());
+  }
+
   for (const auto& attrib : points.aux_attributes) {
     const auto& name = attrib.first;
     const size_t elem_size = attrib.second.first;
@@ -150,6 +154,24 @@ void PointCloudCPU::add_intensities(const T* intensities, int num_points) {
 template void PointCloudCPU::add_intensities(const float* intensities, int num_points);
 template void PointCloudCPU::add_intensities(const double* intensities, int num_points);
 
+// add_labels
+template <typename T>
+void PointCloudCPU::add_labels(const T* labels, int num_points) {
+  assert(num_points == size());
+  labels_storage.resize(num_points);
+  if (labels) {
+    for (int i = 0; i < num_points; i++) {
+      labels_storage[i] = static_cast<uint32_t>(labels[i]);
+    }
+  }
+  this->labels = this->labels_storage.data();
+}
+
+template void PointCloudCPU::add_labels(const uint8_t* labels, int num_points);
+template void PointCloudCPU::add_labels(const uint16_t* labels, int num_points);
+template void PointCloudCPU::add_labels(const uint32_t* labels, int num_points);
+template void PointCloudCPU::add_labels(const int* labels, int num_points);
+
 // PointCloudCPU::load
 PointCloudCPU::Ptr PointCloudCPU::load(const std::string& path) {
   PointCloudCPU::Ptr frame(new PointCloudCPU);
@@ -192,6 +214,13 @@ PointCloudCPU::Ptr PointCloudCPU::load(const std::string& path) {
       frame->intensities = frame->intensities_storage.data();
       std::ifstream ifs(path + "/intensities.bin", std::ios::binary);
       ifs.read(reinterpret_cast<char*>(frame->intensities), sizeof(double) * frame->size());
+    }
+
+    if (boost::filesystem::exists(path + "/labels.bin")) {
+      frame->labels_storage.resize(frame->size());
+      frame->labels = frame->labels_storage.data();
+      std::ifstream ifs(path + "/labels.bin", std::ios::binary);
+      ifs.read(reinterpret_cast<char*>(frame->labels), sizeof(uint32_t) * frame->size());
     }
   } else if (boost::filesystem::exists(path + "/points_compact.bin")) {
     std::ifstream ifs(path + "/points_compact.bin", std::ios::binary | std::ios::ate);
@@ -256,6 +285,13 @@ PointCloudCPU::Ptr PointCloudCPU::load(const std::string& path) {
       std::ifstream ifs(path + "/intensities_compact.bin", std::ios::binary);
       ifs.read(reinterpret_cast<char*>(intensities_f.data()), sizeof(float) * frame->size());
       std::copy(intensities_f.begin(), intensities_f.end(), frame->intensities);
+    }
+
+    if (boost::filesystem::exists(path + "/labels_compact.bin")) {
+      frame->labels_storage.resize(frame->size());
+      frame->labels = frame->labels_storage.data();
+      std::ifstream ifs(path + "/labels_compact.bin", std::ios::binary);
+      ifs.read(reinterpret_cast<char*>(frame->labels), sizeof(uint32_t) * frame->size());
     }
 
   } else {

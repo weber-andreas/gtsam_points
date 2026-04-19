@@ -126,6 +126,13 @@ std::enable_if_t<!has_intensities_defined<T>::value, bool> has_intensities(const
   return false;
 }
 
+
+// bool has_labels(const T& t)
+template <typename T>
+bool has_labels(const T& t) {
+  return traits<T>::has_labels(t);
+}
+
 // Point accessors
 template <typename T>
 double time(const T& t, size_t i) {
@@ -170,6 +177,13 @@ decltype(auto) intensity(const T& t, size_t i) {
 template <typename T>
 decltype(auto) intensity_gradient(const T& t, size_t i) {
   return traits<T>::intensity_gradient(t, i);
+}
+
+
+
+template <typename T>
+decltype(auto) label(const T& t, size_t i) {
+  return traits<T>::label(t, i);
 }
 
 template <typename T>

@@ -99,11 +99,13 @@ struct traits<IncrementalCovarianceContainer> {
   static bool has_normals(const IncrementalCovarianceContainer& frame) { return true; }
   static bool has_covs(const IncrementalCovarianceContainer& frame) { return true; }
   static bool has_intensities(const IncrementalCovarianceContainer& frame) { return false; }
+  static bool has_labels(const IncrementalCovarianceContainer& frame) { return false; }
 
   static const Eigen::Vector4d& point(const IncrementalCovarianceContainer& frame, size_t i) { return frame.points[i]; }
   static const Eigen::Vector4d& normal(const IncrementalCovarianceContainer& frame, size_t i) { return frame.normals[i]; }
   static const Eigen::Matrix4d& cov(const IncrementalCovarianceContainer& frame, size_t i) { return frame.covs[i]; }
   static double intensity(const IncrementalCovarianceContainer& frame, size_t i) { return 0.0; }
+  static uint32_t label(const IncrementalCovarianceContainer& frame, size_t i) { return 0; }
 };
 
 }  // namespace frame
